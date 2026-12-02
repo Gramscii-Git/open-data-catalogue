@@ -53,8 +53,9 @@ def _hanging(head: str, atoms: list[str], column: int) -> list[str]:
 
 def written(template: str, manifest: dict, declared: dict) -> str:
     """The README of a release's bucket: `template` with the release's numbers and the declared groups and tables."""
-    if manifest["schema"] != 2:
-        raise ValueError("the S3 README is written from a schema 2 manifest, which names the passages' embedder")
+    if manifest["schema"] != 3:
+        raise ValueError("the S3 README is written from a schema 3 manifest, which names the passages' embedder and "
+                         "holds the relation graph")
     held, named = providers(manifest), {provider for group in declared["groups"] for provider in group["providers"]}
     if held != named:
         raise ValueError(f"the S3 README groups differ from the release's providers: not grouped {sorted(held - named)}, "

@@ -19,7 +19,7 @@ from .documents import inspect_contract, inspect_membership
 from .structure_errors import declared_permanent
 from .vocabulary import Vocabulary
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 TABLE_KEYS = {
     "opendata_catalog": ("provider", "dataset_id"),
@@ -34,6 +34,10 @@ TABLE_KEYS = {
     "opendata_native_bindings": ("provider", "dataset_id"),
     "opendata_native_exclusions": ("provider", "reference"),
     "opendata_held_codes": ("provider", "dataset_id", "dimension_id"),
+    # The relation graph, one for every provider: its nodes by id, a dataset's "dataset:<provider>:<id>", and its
+    # typed edges.
+    "opendata_relation_nodes": ("id",),
+    "opendata_relation_edges": ("source", "kind", "target"),
 }
 # The search passages of the archive's documents, counted apart from the tables: each passage's place in its document,
 # its text and its vector, which the embedder the manifest names made of that text (little-endian float32, base64).
@@ -206,8 +210,8 @@ def _inspect_archive(
             or type(manifest.get("schema_version")) is not int
             or manifest["schema_version"] != SCHEMA_VERSION
         ):
-            raise ValueError("snapshot schema_version must be 6 with native evidence, held codes, explicit document "
-                             "provenance and search passages")
+            raise ValueError("snapshot schema_version must be 7 with native evidence, held codes, explicit document "
+                             "provenance, search passages and the relation graph")
         document_contract = inspect_contract(manifest, policy)
         vocabulary = Vocabulary(policy, document_contract)
         if not isinstance(manifest.get("taken_at"), str) or not manifest["taken_at"]:
@@ -296,6 +300,16 @@ def _inspect_archive(
                     if not isinstance(row.get("text"), str) or not row["text"].strip():
                         raise ValueError(f"document {identity!r} has no text")
                     documents[identity] = row
+                elif table == "opendata_relation_nodes":
+                    if not isinstance(row.get("kind"), str) or not isinstance(row.get("name"), str):
+                        raise ValueError(f"relation node {identity!r} requires its kind and name")
+                    # A dataset the graph names is one the archive's catalogue holds: the graph promises no other.
+                    kind, _, rest = row["id"].partition(":")
+                    if kind == "dataset" and tuple(rest.split(":", 1)) not in catalog:
+                        raise ValueError(f"relation node {identity!r} names a dataset the catalogue does not hold")
+                elif table == "opendata_relation_edges":
+                    if not isinstance(row.get("origin"), str) or not row["origin"]:
+                        raise ValueError(f"relation edge {identity!r} requires the list it was read from")
                 elif table == "opendata_held_codes":
                     codes, origin = row.get("codes"), row.get("origin")
                     if (not isinstance(codes, list) or not codes

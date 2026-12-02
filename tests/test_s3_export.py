@@ -135,7 +135,7 @@ class S3Export(unittest.TestCase):
         self.assertIn("opendata_passages/provider=istat/data_0.parquet", result["files"])
         vector = self.query(f"SELECT embedding FROM read_parquet('{output}/opendata_passages/*/*.parquet') LIMIT 1")[0]
         self.assertEqual(struct.pack("<3f", *vector["embedding"]), base64.b64decode(VALUES["FLOAT[]"]))
-        self.assertEqual(result["schema"], 2)
+        self.assertEqual(result["schema"], 3)
         self.assertEqual(result["passages"], {"embedder": EMBEDDER})
 
     def test_a_row_outside_the_declared_columns_leaves_nothing(self):

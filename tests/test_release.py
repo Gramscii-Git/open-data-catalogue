@@ -121,7 +121,7 @@ def prove(result, contract=DOCUMENT_CONTRACT):
     return result
 
 
-def write_archive(path, tables, declared=None, *, contract=DOCUMENT_CONTRACT, snapshot_schema=6, embedder=EMBEDDER):
+def write_archive(path, tables, declared=None, *, contract=DOCUMENT_CONTRACT, snapshot_schema=7, embedder=EMBEDDER):
     """An archive of `tables`, its search passages the rows under `PASSAGES` (none when absent), counted apart from
     the tables as the harvester counts them; `declared` overrides the counts, the passages' too."""
     passages = tables.get(PASSAGES, [])
@@ -178,17 +178,36 @@ class Releases(unittest.TestCase):
         self.assertEqual(result["bytes"], self.archive.stat().st_size)
         self.assertEqual(result["tables"]["opendata_catalog"], 1)
 
+    def test_the_relation_graph_travels_whole_and_names_only_datasets_the_catalogue_holds(self):
+        data = rows()
+        data["opendata_relation_nodes"] = [
+            {"id": "dataset:sample:a", "kind": "dataset", "name": "Population", "level": None, "attrs": {}},
+            {"id": "place:ITG2", "kind": "place", "name": "Sardegna", "level": "region", "attrs": {"code": "ITG2"}}]
+        data["opendata_relation_edges"] = [
+            {"source": "dataset:sample:a", "kind": "covers", "target": "place:ITG2", "origin": "opendata_held_codes"}]
+        report = self.inspect(data)
+        self.assertEqual(report["tables"]["opendata_relation_nodes"], 2)
+        self.assertEqual(report["tables"]["opendata_relation_edges"], 1)
+        data["opendata_relation_nodes"].append(
+            {"id": "dataset:sample:absent", "kind": "dataset", "name": "Absent", "level": None, "attrs": {}})
+        with self.assertRaisesRegex(ValueError, "names a dataset the catalogue does not hold"):
+            self.inspect(data)
+        data["opendata_relation_nodes"].pop()
+        data["opendata_relation_edges"][0]["origin"] = ""
+        with self.assertRaisesRegex(ValueError, "requires the list it was read from"):
+            self.inspect(data)
+
     def test_current_archive_retains_dated_native_held_codes(self):
         data = rows()
         data["opendata_held_codes"] = [{"provider": "sample", "dataset_id": "a", "dimension_id": "TIME_PERIOD",
                                         "codes": ["2024", "2025"], "checked_on": "2026-01-01", "origin": "source"}]
         report = self.inspect(data)
         self.assertEqual(report["tables"]["opendata_held_codes"], 1)
-        self.assertEqual(report["manifest"]["schema_version"], 6)
+        self.assertEqual(report["manifest"]["schema_version"], 7)
 
     def test_snapshot_without_the_current_schema_is_rejected(self):
         write_archive(self.archive, rows(), snapshot_schema=5)
-        with self.assertRaisesRegex(ValueError, "schema_version must be 6"):
+        with self.assertRaisesRegex(ValueError, "schema_version must be 7"):
             inspect_archive(self.archive, self.policy)
 
     def test_passages_of_the_documents_travel_with_the_embedder_that_made_them(self):
