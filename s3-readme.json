@@ -93,6 +93,8 @@
   "opendata_native_objects": "one per provider response kept verbatim, by SHA-256",
   "opendata_native_bindings": "one per dataset read from native objects",
   "opendata_native_exclusions": "one per native reference left out, with the reason",
-  "opendata_held_codes": "one per dimension of a dataset: the codes holding data"
+  "opendata_held_codes": "one per dimension of a dataset: the codes holding data",
+  "opendata_relation_nodes": "the relation graph's nodes, one for every provider: places with their hierarchy, years, dimensions and their values, categories, EU data themes and datasets, each by its id",
+  "opendata_relation_edges": "the relation graph's typed edges (covers, part_of, was_part_of, has, in, means, ...), each with the list it was read from"
  }
 }

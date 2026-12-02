@@ -1,6 +1,7 @@
 """The S3 README is written from the release's manifest. The fixture is R7's manifest as the schema 2 export writes it
-(R7's archive held no passages, and the embedder is the one SDG's card pins): it gives back the words and numbers of the
-README published with R7, laid out by one rule, with what schema 2 adds."""
+(R7's archive held no passages, and the embedder is the one SDG's card pins), with the relation graph's two tables
+schema 3 adds: it gives back the words and numbers of the README published with R7, laid out by one rule, with what
+schemas 2 and 3 add."""
 
 import copy
 import json
@@ -12,6 +13,9 @@ from catalogue import s3_readme
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = json.loads((ROOT / "tests/fixtures/s3-r7-manifest.json").read_text(encoding="utf-8"))
+MANIFEST["schema"] = 3
+MANIFEST["tables"]["opendata_relation_nodes"] = {"rows": 0, "partition": None, "columns": {}}
+MANIFEST["tables"]["opendata_relation_edges"] = {"rows": 0, "partition": None, "columns": {}}
 TEMPLATE = (ROOT / "s3-readme.txt").read_text(encoding="utf-8")
 DECLARED = s3_readme.load(ROOT / "s3-readme.json")
 PUBLISHED_R7 = (ROOT / "tests/fixtures/s3-r7-README.txt").read_text(encoding="utf-8")
@@ -27,6 +31,11 @@ SCHEMA_2 = (
      "and the dimensions of its space) and files"),
     ("check the files you read against it.",
      "check the files you read against it; lay the passages' vectors only beside vectors of the same embedder."),
+    ("one per dimension of a dataset: the codes holding data",
+     "one per dimension of a dataset: the codes holding data opendata_relation_nodes 0 the relation graph's nodes, one "
+     "for every provider: places with their hierarchy, years, dimensions and their values, categories, EU data themes "
+     "and datasets, each by its id opendata_relation_edges 0 the relation graph's typed edges (covers, part_of, "
+     "was_part_of, has, in, means, ...), each with the list it was read from"),
     ("searchable description, per language opendata_native_objects",
      "searchable description, per language opendata_passages 0 one per passage of a searchable description: its "
      "place, its text and its vector opendata_native_objects"),
@@ -59,7 +68,7 @@ class S3ReadmeTest(unittest.TestCase):
         self.assertNotIn("$", text)
         self.assertEqual(text.split(), r7_with_schema_2())
         generated = section(text, "Providers (partition ids)") + section(text, "Tables (rows in this release)")
-        self.assertEqual(len(generated), 28)
+        self.assertEqual(len(generated), 35)
         self.assertTrue(all(len(line) <= s3_readme.WIDTH for line in generated))
 
     def test_rows_and_dimensions_follow_the_manifest(self):
@@ -72,10 +81,10 @@ class S3ReadmeTest(unittest.TestCase):
         self.assertRegex(text, r"(?m)^opendata_passages\s+1,234,567\s")
         self.assertIn("a\nvector of 1024 float32 values", text)
 
-    def test_a_schema_1_manifest_refuses(self):
+    def test_a_schema_2_manifest_refuses(self):
         manifest = copy.deepcopy(MANIFEST)
-        manifest["schema"] = 1
-        with self.assertRaisesRegex(ValueError, "schema 2"):
+        manifest["schema"] = 2
+        with self.assertRaisesRegex(ValueError, "schema 3"):
             s3_readme.written(TEMPLATE, manifest, DECLARED)
 
     def test_an_ungrouped_provider_refuses(self):

@@ -207,7 +207,7 @@ def export(archive: Path, expected_sha256: str, tables: dict, duckdb: list[str],
                                                  "rows": counted[str(path.resolve())]}
                  for path in sorted(output.rglob("*.parquet"))}
         result = {
-            "schema": 2,
+            "schema": 3,
             "taken_at": manifest["taken_at"],
             "archive": {"sha256": expected_sha256, "bytes": archive.stat().st_size},
             "document_contract": manifest["document_contract"],

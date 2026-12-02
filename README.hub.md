@@ -183,6 +183,15 @@ publishes and the day they were checked, from the providers' own constraints and
 the opensdmx archive acknowledged above; the codes are the providers' (ISTAT and
 Eurostat under CC BY 4.0).
 
+`opendata_relation_nodes` and `opendata_relation_edges` are the relation graph that
+links the datasets of every provider through what they hold: the places they cover
+with their administrative hierarchy (current and past, from ISTAT's and Eurostat's
+official lists), the years, the dimensions and their values, the categories each
+source files them under and the EU's data themes those categories are. Each edge
+names the list or table it was read from; a dataset node is one the catalogue holds.
+An SDG installing some providers keeps the nodes of those providers and every node
+no provider owns.
+
 [Download the pinned discovery archive]($catalogue_url).
 Size: **$catalogue_bytes bytes**. SHA-256: `$catalogue_sha256`.
 

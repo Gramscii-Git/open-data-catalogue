@@ -180,6 +180,25 @@
         "projection": "JSON",
         "embedding": "FLOAT[]"
       }
+    },
+    "opendata_relation_nodes": {
+      "partition": null,
+      "columns": {
+        "id": "VARCHAR",
+        "kind": "VARCHAR",
+        "name": "VARCHAR",
+        "level": "VARCHAR",
+        "attrs": "JSON"
+      }
+    },
+    "opendata_relation_edges": {
+      "partition": null,
+      "columns": {
+        "source": "VARCHAR",
+        "kind": "VARCHAR",
+        "target": "VARCHAR",
+        "origin": "VARCHAR"
+      }
     }
   }
 }
